@@ -2,7 +2,7 @@ from pyspark import pipelines as dp
 from pyspark.sql.functions import *
 # from pyspark.sql.types import *
 
-@dp.temporary_view(name="movies_clean")
+@dp.table(name="silver_movies")
 @dp.expect_or_drop("valid_movie_id", "movie_id IS NOT NULL")
 def silver_movies():
     return (
@@ -18,13 +18,11 @@ def silver_movies():
             )
     )
 
-dp.create_streaming_table("silver_movies")
-
-dp.create_auto_cdc_flow(
-    target="silver_movies",
-    source="movies_clean",
-    keys=["movie_id"],
-    sequence_by="_ingested_at",
-    stored_as_scd_type=2,
-    track_history_except_column_list=["_ingested_at"]
-)
+# dp.create_auto_cdc_flow(
+#     target="silver_movies",
+#     source="movies_clean",
+#     keys=["movie_id"],
+#     sequence_by="_ingested_at",
+#     stored_as_scd_type=2,
+#     track_history_except_column_list=["_ingested_at"]
+# )
