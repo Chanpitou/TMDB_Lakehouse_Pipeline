@@ -19,7 +19,7 @@ people_schema = StructType([
 ])
 
 # One row per person, from the cast and crew of the latest version of each movie
-@dp.materialized_view()
+@dp.materialized_view(name="tmdb_lakehouse.silver.silver_people")
 @dp.expect_or_drop("valid_person_id", "person_id IS NOT NULL")
 def silver_people():
     movie_window = Window.partitionBy("id").orderBy(col("_ingested_at").desc())

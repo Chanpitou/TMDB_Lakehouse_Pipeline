@@ -16,7 +16,7 @@ cast_schema = StructType([
 ])
 
 # Define the movie_cast silver table that grab from the latest version movies
-@dp.materialized_view()
+@dp.materialized_view(name="tmdb_lakehouse.silver.silver_movie_cast")
 @dp.expect_all_or_drop({
     "valid_credit_id": "credit_id IS NOT NULL",
     "valid_movie_id": "movie_id IS NOT NULL",
