@@ -149,19 +149,6 @@ The gold layer contains seven tables. The graph below shows how each one is buil
 
 ## Data Model
 
-```mermaid
-erDiagram
-    dim_movies ||--o{ fact_movie_finance : "movie_id"
-    dim_movies ||--o{ fact_cast : "movie_id"
-    dim_movies ||--o{ fact_crew : "movie_id"
-    dim_movies ||--o{ bridge_movie_genres : "movie_id"
-    dim_genres ||--o{ bridge_movie_genres : "genre_id"
-    dim_people ||--o{ fact_cast : "person_id"
-    dim_people ||--o{ fact_crew : "person_id"
-```
-
-The relationships to `dim_movies` apply to the current version of each movie (`__END_AT IS NULL`).
-
 ### dim_movies
 
 One row per version of a movie.
@@ -274,19 +261,6 @@ Pipeline expectations drop rows that are missing a required key:
 | `silver_movie_cast`, `silver_movie_crew` | `credit_id`, `movie_id`, `person_id` |
 | `silver_people` | `person_id` |
 | `fact_movie_finance` | `movie_id` |
-
-The following query can be run after a pipeline update. Both results should be 0.
-
-```sql
-SELECT 'fact_movie_finance: duplicate movie and date' AS check_name,
-       count(*) - count(DISTINCT struct(movie_id, snapshot_date)) AS issues
-FROM tmdb_lakehouse.gold.fact_movie_finance
-UNION ALL
-SELECT 'dim_movies: more than one current version',
-       count(*) - count(DISTINCT movie_id)
-FROM tmdb_lakehouse.gold.dim_movies
-WHERE __END_AT IS NULL;
-```
 
 ## Orchestration
 
