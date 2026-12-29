@@ -9,6 +9,21 @@ The gold layer is designed to answer questions such as:
 - Which directors and actors are linked to the best-performing movies?
 - How do a movie's popularity, ratings, and revenue change from day to day?
 
+## Dashboard
+ 
+A Databricks dashboard built on the gold layer summarizes movie performance.
+ 
+![TMDB dashboard with ROI by movie, genre, and director, and revenue by rating](images/tmdb_dashboard.png)
+ 
+| Chart | Question answered |
+|---|---|
+| Top 10 Movies by ROI | Which movies earned the most relative to their budget? |
+| Revenue vs Vote Average | Do higher-rated movies earn more? |
+| ROI by Genre | How does return on investment compare across genres? |
+| Top 10 Directors by ROI | Which directors are linked to the highest returns? |
+ 
+ROI is calculated as `profit / budget`, so a value of 5 means the profit was five times the budget.
+
 ## Background
 
 This project modernizes an earlier version, [TMDB_ETL_Pipeline](https://github.com/Chanpitou/TMDB_ETL_Pipeline), which ran on local infrastructure and overwrote its warehouse tables on every run.
@@ -330,74 +345,6 @@ The pipeline settings are not stored in Git, so they need to be set up in each w
 
 Create a job with the three tasks listed in [Orchestration](#orchestration), make each task depend on the one before it, and select **Run now**. Add a daily schedule after the first successful run.
 
-## Example Queries
-
-### Top 10 movies by ROI
-
-```sql
-SELECT m.title, f.budget, f.revenue, f.profit, f.roi
-FROM tmdb_lakehouse.gold.fact_movie_finance f
-JOIN tmdb_lakehouse.gold.dim_movies m
-  ON f.movie_id = m.movie_id AND m.__END_AT IS NULL
-WHERE f.is_latest
-  AND f.budget >= 100000
-  AND f.roi IS NOT NULL
-ORDER BY f.roi DESC
-LIMIT 10;
-```
-
-### ROI by genre
-
-```sql
-SELECT g.genre_name,
-       count(*) AS movies,
-       round(sum(f.profit) / sum(f.budget), 2) AS roi
-FROM tmdb_lakehouse.gold.fact_movie_finance f
-JOIN tmdb_lakehouse.gold.bridge_movie_genres b 
-    ON f.movie_id = b.movie_id
-JOIN tmdb_lakehouse.gold.dim_genres g          
-    ON b.genre_id = g.genre_id
-WHERE f.is_latest
-  AND f.budget >= 100000
-  AND f.profit IS NOT NULL
-GROUP BY g.genre_name
-ORDER BY roi DESC;
-```
-
-A movie is counted once in each of its genres, so genre results should not be added together.
-
-### ROI by director
-
-```sql
-SELECT p.name AS director,
-       count(*) AS movies,
-       round(sum(f.profit) / sum(f.budget), 2) AS roi
-FROM tmdb_lakehouse.gold.fact_crew c
-JOIN tmdb_lakehouse.gold.dim_people p         
-    ON c.person_id = p.person_id
-JOIN tmdb_lakehouse.gold.fact_movie_finance f ON c.movie_id = f.movie_id
-WHERE c.job_title = 'Director'
-  AND f.is_latest
-  AND f.budget >= 100000
-  AND f.profit IS NOT NULL
-GROUP BY p.person_id, p.name
-HAVING count(*) >= 2
-ORDER BY roi DESC;
-```
-
-### Change history of movies
-
-```sql
-SELECT movie_id, title, status, release_date, __START_AT, __END_AT
-FROM tmdb_lakehouse.gold.dim_movies
-WHERE movie_id IN (
-    SELECT movie_id
-    FROM tmdb_lakehouse.gold.dim_movies
-    GROUP BY movie_id
-    HAVING count(*) > 1
-)
-ORDER BY movie_id, __START_AT;
-```
 ## Limitations
 
 - A movie stops being updated when it leaves the popular list.
